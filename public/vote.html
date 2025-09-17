@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>E-Vote - Face Verification</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      padding: 30px;
+    }
+    h2 {
+      color: #2c3e50;
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2em;
+    }
+    h3 {
+      color: #34495e;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #555;
+      font-weight: 500;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    input[type="text"]:focus {
+      border-color: #4CAF50;
+      outline: none;
+    }
+    button {
+      background: linear-gradient(45deg, #4CAF50, #45a049);
+      color: white;
+      padding: 12px 30px;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      width: 100%;
+      margin: 10px 0;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .video-container {
+      text-align: center;
+      margin: 20px 0;
+    }
+    video, canvas {
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    .status {
+      text-align: center;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+    }
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    .status.info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🇮🇳 E-Vote Face Verification</h2>
+    <p style="text-align: center; color: #666; margin-bottom: 30px;">
+      Please enter your details and verify your identity to proceed with voting
+    </p>
+    
+    <form id="startVoteForm">
+      <div class="form-group">
+        <label for="voterIdNumber">🆔 Voter ID Number *</label>
+        <input type="text" name="voterIdNumber" id="voterIdNumber" placeholder="Enter your voter ID number" required>
+      </div>
+      <div class="form-group">
+        <label for="aadhaarNumber">🆔 Aadhaar Number *</label>
+        <input type="text" name="aadhaarNumber" id="aadhaarNumber" placeholder="Enter 12-digit Aadhaar number" pattern="[0-9]{12}" title="Aadhaar number must be exactly 12 digits" required>
+      </div>
+      <div class="form-group">
+        <label for="phoneNumber">📱 Phone Number (Optional)</label>
+        <input type="text" name="phoneNumber" id="phoneNumber" placeholder="Enter your phone number">
+      </div>
+      <button type="submit">🔐 Start Face Verification</button>
+    </form>
+    <div id="startResult"></div>
+
+    <div id="verifySection" style="display:none; margin-top:30px;">
+      <h3>📸 Face Verification Required</h3>
+      <small id="statusText">Initializing...</small><br>
+      <div class="video-container">
+        <video id="video" width="400" height="300" autoplay muted playsinline></video>
+        <br><br>
+        <button type="button" id="captureBtn" disabled>📸 Capture Selfie</button>
+        <canvas id="canvas" width="400" height="300" style="display:none"></canvas>
+        <input type="hidden" id="faceImage">
+        <input type="hidden" id="descriptor">
+        <br><br>
+        <button type="button" id="verifyBtn" disabled>✅ Verify Identity</button>
+        <br><br>
+        <button type="button" id="testBtn" style="background: #ff9800; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer;">🔧 Test Face Detection</button>
+      </div>
+      <div id="verifyResult"></div>
+    </div>
+  </div>
+
+  <script>
+    const startForm = document.getElementById('startVoteForm');
+    const startResult = document.getElementById('startResult');
+    const verifySection = document.getElementById('verifySection');
+
+    const statusText = document.getElementById('statusText');
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const captureBtn = document.getElementById('captureBtn');
+    const verifyBtn = document.getElementById('verifyBtn');
+    const testBtn = document.getElementById('testBtn');
+    const faceImageInput = document.getElementById('faceImage');
+    const descriptorInput = document.getElementById('descriptor');
+    const verifyResult = document.getElementById('verifyResult');
+
+    let keyForUser = '';
+    let modelsReady = false;
+    let cameraReady = false;
+
+    // Add real-time validation for Aadhaar number input
+    document.addEventListener('DOMContentLoaded', function() {
+      const aadhaarInput = document.getElementById('aadhaarNumber');
+      if (aadhaarInput) {
+        aadhaarInput.addEventListener('input', function(e) {
+          const value = e.target.value;
+          const isValid = /^[0-9]{0,12}$/.test(value);
+          
+          if (value && !isValid) {
+            e.target.style.borderColor = '#ef4444';
+            e.target.style.boxShadow = '0 0 0 4px rgba(239, 68, 68, 0.15)';
+          } else if (value && value.length === 12) {
+            e.target.style.borderColor = '#10b981';
+            e.target.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.15)';
+          } else {
+            e.target.style.borderColor = '#ddd';
+            e.target.style.boxShadow = '';
+          }
+        });
+      }
+    });
+
+    // Initialize face-api.js models when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      console.log('📄 Page loaded, initializing face recognition...');
+      if (window.faceapi) {
+        console.log('✅ face-api.js available, loading models...');
+        loadModels();
+      } else {
+        console.log('⏳ face-api.js not ready, waiting...');
+        const interval = setInterval(() => {
+          if (window.faceapi) {
+            clearInterval(interval);
+            console.log('✅ face-api.js loaded, starting model loading...');
+            loadModels();
+          }
+        }, 500);
+        setTimeout(() => {
+          clearInterval(interval);
+          if (!modelsReady) {
+            console.error('❌ face-api.js failed to load after 20 seconds');
+          }
+        }, 20000);
+      }
+    });
+
+    async function loadModels() {
+      try {
+        console.log('🔄 Starting to load face recognition models...');
+        const MODEL_URL = '/models';
+        
+        console.log('📁 Loading TinyFaceDetector...');
+        await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+        console.log('✅ TinyFaceDetector loaded');
+        
+        console.log('📁 Loading FaceLandmark68TinyNet...');
+        await faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL);
+        console.log('✅ FaceLandmark68TinyNet loaded');
+        
+        console.log('📁 Loading FaceRecognitionNet...');
+        await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+        console.log('✅ FaceRecognitionNet loaded');
+        
+        modelsReady = true;
+        console.log('🎉 All face recognition models loaded successfully!');
+        statusText.innerText = cameraReady ? '✅ Ready to capture your photo' : '🔄 Loading face recognition models...';
+        if (cameraReady) {
+          captureBtn.disabled = false;
+          console.log('📸 Capture button enabled');
+        }
+      } catch (e) {
+        modelsReady = false;
+        console.error('❌ Model load error:', e);
+        statusText.innerHTML = '<div class="status error">❌ Failed to load face recognition models. Please refresh the page.<br>Error: ' + e.message + '</div>';
+      }
+    }
+
+    async function initCamera() {
+      try {
+        console.log('📹 Requesting camera access...');
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: { 
+            width: { ideal: 640 }, 
+            height: { ideal: 480 }, 
+            facingMode: 'user' 
+          }, 
+          audio: false 
+        });
+        console.log('✅ Camera access granted');
+        
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+        video.onloadedmetadata = () => {
+          canvas.width = video.videoWidth || 640;
+          canvas.height = video.videoHeight || 480;
+          console.log('📐 Video dimensions set:', canvas.width, 'x', canvas.height);
+        };
+        
+        cameraReady = true;
+        console.log('📹 Camera initialized successfully');
+        statusText.innerText = modelsReady ? '✅ Ready to capture your photo' : '📹 Camera ready. Loading face recognition models...';
+        if (modelsReady) {
+          captureBtn.disabled = false;
+          console.log('📸 Capture button enabled');
+        }
+      } catch (err) {
+        console.error('❌ Camera error:', err);
+        statusText.innerHTML = '<div class="status error">❌ Camera access denied. Please allow camera access and refresh the page.<br>Error: ' + err.message + '</div>';
+      }
+    }
+
+    function clearCapture() {
+      faceImageInput.value = '';
+      descriptorInput.value = '';
+      canvas.style.display = 'none';
+      verifyBtn.disabled = true;
+      // keep verifyResult text so user can see the message
+    }
+
+    async function detectDescriptor() {
+      try {
+        console.log('🔍 Attempting face detection with first settings...');
+        let opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 192, scoreThreshold: 0.3 });
+        let detection = await faceapi
+          .detectSingleFace(canvas, opts)
+          .withFaceLandmarks(true)
+          .withFaceDescriptor();
+        
+        if (!detection) {
+          console.log('🔍 No face found with first settings, trying with more sensitive settings...');
+          opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.2 });
+          detection = await faceapi
+            .detectSingleFace(canvas, opts)
+            .withFaceLandmarks(true)
+            .withFaceDescriptor();
+        }
+        
+        if (detection) {
+          console.log('✅ Face detected successfully!');
+          console.log('Face confidence:', detection.score);
+          console.log('Descriptor length:', detection.descriptor ? detection.descriptor.length : 'No descriptor');
+        } else {
+          console.log('❌ No face detected with any settings');
+        }
+        
+        return detection;
+      } catch (error) {
+        console.error('❌ Face detection error:', error);
+        return null;
+      }
+    }
+
+    captureBtn.onclick = async function () {
+      console.log('📸 Capture button clicked');
+      console.log('Camera ready:', cameraReady, 'Models ready:', modelsReady);
+      
+      if (!cameraReady || !modelsReady) {
+        console.log('❌ Camera or models not ready');
+        return;
+      }
+      
+      try {
+        console.log('📷 Capturing image from video...');
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataURL = canvas.toDataURL('image/png');
+        faceImageInput.value = dataURL;
+        canvas.style.display = 'block';
+        console.log('✅ Image captured and stored');
+
+        console.log('🔍 Starting face detection...');
+        const detection = await detectDescriptor();
+        console.log('🔍 Detection result:', detection);
+        
+        if (!detection || !detection.descriptor) {
+          descriptorInput.value = '';
+          verifyResult.innerHTML = '<div class="status error">❌ Face not detected. Please ensure:<br>• Good lighting<br>• Face is centered in the frame<br>• No obstructions (glasses, masks)<br>• Try again</div>';
+          verifyBtn.disabled = true;
+          console.log('❌ No face detected');
+          return;
+        }
+        
+        descriptorInput.value = JSON.stringify(Array.from(detection.descriptor));
+        verifyResult.innerHTML = '<div class="status success">✅ Face captured successfully! You can now verify your identity.</div>';
+        verifyBtn.disabled = false;
+        console.log('✅ Face detected and descriptor generated');
+      } catch (error) {
+        console.error('❌ Capture error:', error);
+        verifyResult.innerHTML = '<div class="status error">❌ Error capturing image. Please try again.</div>';
+      }
+    };
+
+    // Test button to debug face detection
+    testBtn.onclick = async function () {
+      console.log('🔧 Test button clicked');
+      console.log('Camera ready:', cameraReady);
+      console.log('Models ready:', modelsReady);
+      console.log('face-api available:', typeof faceapi !== 'undefined');
+      
+      if (!cameraReady) {
+        verifyResult.innerHTML = '<div class="status error">❌ Camera not ready. Please allow camera access first.</div>';
+        return;
+      }
+      
+      if (!modelsReady) {
+        verifyResult.innerHTML = '<div class="status error">❌ Face recognition models not loaded yet. Please wait.</div>';
+        return;
+      }
+      
+      if (typeof faceapi === 'undefined') {
+        verifyResult.innerHTML = '<div class="status error">❌ Face recognition library not loaded. Please refresh the page.</div>';
+        return;
+      }
+      
+      try {
+        console.log('🔧 Testing face detection...');
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.style.display = 'block';
+        
+        const detection = await detectDescriptor();
+        if (detection) {
+          verifyResult.innerHTML = '<div class="status success">✅ Test successful! Face detection is working.</div>';
+        } else {
+          verifyResult.innerHTML = '<div class="status error">❌ Test failed. No face detected. Try adjusting your position or lighting.</div>';
+        }
+      } catch (error) {
+        console.error('❌ Test error:', error);
+        verifyResult.innerHTML = '<div class="status error">❌ Test error: ' + error.message + '</div>';
+      }
+    };
+
+    verifyBtn.onclick = async function () {
+      if (!faceImageInput.value || !descriptorInput.value || !keyForUser) return;
+      try {
+        const form = new FormData();
+        form.append('voterIdNumber', keyForUser);
+        form.append('aadhaarNumber', keyForUser);
+        form.append('faceImage', faceImageInput.value);
+        form.append('descriptor', descriptorInput.value);
+        const res = await fetch('/verify-face', { method: 'POST', body: form });
+        const text = await res.text();
+        let json = null; try { json = JSON.parse(text); } catch(_) {}
+        if (res.ok && json && json.verified === true) {
+          verifyResult.innerText = 'Successful face verified. Redirecting...';
+          const ticketVal = encodeURIComponent(json.ticket || '');
+          const voterParam = encodeURIComponent(keyForUser);
+          const aadhaarParam = encodeURIComponent(json.aadhaarNumber || '');
+          setTimeout(() => {
+            // Use parameter names expected by server guard for vote page access
+            window.location.href = `/vote-page.html?voterId=${voterParam}&ticket=${ticketVal}&reg=${aadhaarParam}`;
+          }, 1200);
+          return;
+        }
+        verifyResult.innerText = (json && json.message) ? json.message : 'Face not Matched with Registered Face. Please recapture and try again.';
+        clearCapture();
+      } catch (e) {
+        verifyResult.innerText = 'Failed to verify face.';
+      }
+    };
+
+    startForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const formData = new FormData(startForm);
+      const voterIdNumber = (formData.get('voterIdNumber') || '').toString().trim();
+      const aadhaarNumber = (formData.get('aadhaarNumber') || '').toString().trim();
+      const phoneNumber = (formData.get('phoneNumber') || '').toString().trim();
+      
+      if (!voterIdNumber) {
+        startResult.innerText = 'Voter ID Number is required.';
+        return;
+      }
+      if (!aadhaarNumber) {
+        startResult.innerText = 'Aadhaar Number is required.';
+        return;
+      }
+      if (aadhaarNumber && !/^[0-9]{12}$/.test(aadhaarNumber)) {
+        startResult.innerText = 'Aadhaar Number must be exactly 12 digits.';
+        return;
+      }
+      try {
+        const res = await fetch('/start-vote', { method: 'POST', body: formData });
+        const text = await res.text();
+        if (res.ok) {
+          const returned = JSON.parse(text);
+          keyForUser = returned.voterIdNumber || returned.aadhaarNumber;
+          
+          // Show success message
+          startResult.innerHTML = '<div class="status success">✅ User found! Proceeding to face verification...</div>';
+          
+          // Hide the form and show verification section
+          startForm.style.display = 'none';
+          verifySection.style.display = 'block';
+          initCamera();
+          
+          // Load models if not already loaded
+          if (modelsReady) {
+            console.log('✅ Models already loaded');
+          } else if (window.faceapi) {
+            loadModels();
+          } else {
+            console.log('⏳ Waiting for face-api.js to load...');
+            const interval = setInterval(() => { 
+              if (window.faceapi) { 
+                clearInterval(interval); 
+                loadModels(); 
+              } 
+            }, 500);
+            setTimeout(() => {
+              clearInterval(interval);
+              if (!modelsReady) {
+                console.error('❌ face-api.js failed to load');
+                statusText.innerHTML = '<div class="status error">❌ Face recognition library failed to load. Please refresh the page.</div>';
+              }
+            }, 20000);
+          }
+        } else {
+          // User not found - show registration message
+          startResult.innerHTML = `
+            <div class="status error">
+              <h4>❌ User Not Found</h4>
+              <p>No registration found for the provided details.</p>
+              <p><strong>Please register your face first before voting.</strong></p>
+              <div style="margin-top: 15px;">
+                <a href="/biometric.html" style="background: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block; margin-right: 10px;">
+                  📝 Register Face Now
+                </a>
+                <button onclick="location.reload()" style="background: #2196F3; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">
+                  🔄 Try Different Details
+                </button>
+              </div>
+            </div>
+          `;
+        }
+      } catch (err) {
+        startResult.innerHTML = `
+          <div class="status error">
+            <h4>❌ Connection Error</h4>
+            <p>Failed to connect to the server. Please check your internet connection and try again.</p>
+            <p style="color: #666; font-size: 12px;">Error: ${err.message}</p>
+          </div>
+        `;
+      }
+    };
+  </script>
+</body>
+</html>

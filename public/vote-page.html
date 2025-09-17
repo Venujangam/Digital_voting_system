@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>E-Vote - Cast Your Vote</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      padding: 30px;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 3px solid #4CAF50;
+    }
+    .header h1 {
+      color: #2c3e50;
+      font-size: 2.5em;
+      margin: 0;
+    }
+    .header p {
+      color: #666;
+      font-size: 1.1em;
+      margin: 10px 0;
+    }
+    .step {
+      background: #f8f9fa;
+      border-left: 4px solid #4CAF50;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+    }
+    .step h3 {
+      color: #2c3e50;
+      margin: 0 0 15px 0;
+      font-size: 1.3em;
+    }
+    .step-number {
+      background: #4CAF50;
+      color: white;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      margin-right: 10px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: #555;
+      font-weight: 500;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    select:focus, input[type="text"]:focus {
+      border-color: #4CAF50;
+      outline: none;
+    }
+    .candidate-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin: 20px 0;
+    }
+    .candidate-option {
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .candidate-option:hover {
+      border-color: #4CAF50;
+      background: #f0f8f0;
+    }
+    .candidate-option.selected {
+      border-color: #4CAF50;
+      background: #e8f5e8;
+    }
+    .candidate-option input[type="radio"] {
+      display: none;
+    }
+    .candidate-option label {
+      cursor: pointer;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+    .submit-btn {
+      background: linear-gradient(45deg, #4CAF50, #45a049);
+      color: white;
+      padding: 15px 40px;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      width: 100%;
+      margin: 20px 0;
+    }
+    .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .notice {
+      background: #fff3cd;
+      color: #664d03;
+      border: 1px solid #ffecb5;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 500;
+    }
+    .error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🇮🇳 E-Vote System</h1>
+      <p>Cast Your Vote Securely</p>
+    </div>
+
+    <div class="notice">
+      ⚠ <strong>Important:</strong> You can vote only once. After submitting, you cannot vote again or change your choice.
+    </div>
+
+    <form id="voteForm">
+      <!-- Step 1: Location -->
+      <div class="step">
+        <h3><span class="step-number">1</span>Select Your Location</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="countrySearch">🔎 Search Country</label>
+            <input type="text" id="countrySearch" placeholder="Type to filter countries">
+          </div>
+          <div class="form-group">
+            <label for="country">🌍 Country *</label>
+            <select id="country" name="country" required></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="stateSearch">🔎 Search State</label>
+            <input type="text" id="stateSearch" placeholder="Type to filter states">
+          </div>
+          <div class="form-group">
+            <label for="state">🏛 State *</label>
+            <select id="state" name="state" required></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="districtSearch">🔎 Search District</label>
+            <input type="text" id="districtSearch" placeholder="Type to filter districts">
+          </div>
+          <div class="form-group">
+            <label for="district">🏘 District *</label>
+            <select id="district" name="district" required></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="constituencySearch">🔎 Search Constituency</label>
+            <input type="text" id="constituencySearch" placeholder="Type to filter constituencies">
+          </div>
+          <div class="form-group">
+            <label for="constituency">🗺 Constituency *</label>
+            <select id="constituency" name="constituency" required></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Select Candidate -->
+      <div class="step">
+        <h3><span class="step-number">2</span>Choose Your Candidate</h3>
+        <div class="candidate-options" id="candidateOptions"></div>
+      </div>
+
+      <!-- Step 3: Submit Vote -->
+      <div class="step">
+        <h3><span class="step-number">3</span>Submit Your Vote</h3>
+        <button type="submit" class="submit-btn">🗳 Submit My Vote</button>
+      </div>
+    </form>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const COUNTRIES = ["India", "United States", "United Kingdom", "Canada", "Australia"];
+    const STATES = ["Andhra Pradesh", "Telangana", "Tamil Nadu", "Karnataka", "Maharashtra"];
+    const DISTRICTS = {
+      "Andhra Pradesh": ["Vijayawada", "Guntur"],
+      "Telangana": ["Hyderabad", "Warangal"],
+      "Tamil Nadu": ["Chennai", "Coimbatore"],
+      "Karnataka": ["Bangalore", "Mysore"],
+      "Maharashtra": ["Mumbai", "Pune"]
+    };
+
+    const countryEl = document.getElementById('country');
+    const stateEl = document.getElementById('state');
+    const districtEl = document.getElementById('district');
+    const constituencyEl = document.getElementById('constituency');
+    const resultEl = document.getElementById('result');
+    const candidateOptionsEl = document.getElementById('candidateOptions');
+
+    let candidatesData = null; // Loaded from /candidates.json
+
+    function fillOptions(select, options, placeholder) {
+      select.innerHTML = '';
+      const def = document.createElement('option');
+      def.value = '';
+      def.textContent = placeholder;
+      select.appendChild(def);
+      options.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        select.appendChild(opt);
+      });
+    }
+
+    function updateDistricts() {
+      fillOptions(districtEl, DISTRICTS[stateEl.value] || [], "Select District");
+      fillOptions(constituencyEl, [], "Select Constituency");
+      renderCandidates([]);
+    }
+
+    function updateConstituencies() {
+      const list = getConstituenciesFor(stateEl.value, districtEl.value);
+      fillOptions(constituencyEl, list, "Select Constituency");
+      renderCandidates([]);
+    }
+
+    function getConstituenciesFor(state, district) {
+      const india = candidatesData && candidatesData["India"];
+      const stateObj = india && india[state];
+      const districtObj = stateObj && stateObj[district];
+      return districtObj ? Object.keys(districtObj) : [];
+    }
+
+    function getCandidatesFor(state, district, constituency) {
+      const india = candidatesData && candidatesData["India"];
+      const stateObj = india && india[state];
+      const districtObj = stateObj && stateObj[district];
+      const byConstituency = districtObj && districtObj[constituency];
+      const list = Array.isArray(byConstituency) ? byConstituency : [];
+      return Array.from(new Set(list));
+    }
+
+    function renderCandidates(names) {
+      candidateOptionsEl.innerHTML = '';
+      if (!names || names.length === 0) return;
+      names.forEach(name => {
+        const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const wrapper = document.createElement('div');
+        wrapper.className = 'candidate-option';
+        wrapper.onclick = function() { selectCandidate(name, wrapper); };
+        wrapper.innerHTML = `
+          <input type="radio" name="candidate" value="${name}" id="${id}">
+          <label for="${id}">🗳 ${name}<br><small>Candidate</small></label>
+        `;
+        candidateOptionsEl.appendChild(wrapper);
+      });
+    }
+
+    function selectCandidate(name, el) {
+      document.querySelectorAll('.candidate-option').forEach(opt => opt.classList.remove('selected'));
+      el.classList.add('selected');
+      const input = document.querySelector(`input[name="candidate"][value="${name}"]`);
+      if (input) input.checked = true;
+    }
+
+    async function loadCandidatesData() {
+      try {
+        const res = await fetch('/candidates.json', { cache: 'reload' });
+        if (!res.ok) throw new Error('Failed to load candidates');
+        candidatesData = await res.json();
+      } catch (_) {
+        candidatesData = {};
+      }
+    }
+
+    // Search filters
+    document.getElementById('countrySearch').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      const filtered = q ? COUNTRIES.filter(c => c.toLowerCase().includes(q)) : COUNTRIES;
+      fillOptions(countryEl, filtered, "Select Country");
+    });
+    document.getElementById('stateSearch').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      const filtered = q ? STATES.filter(s => s.toLowerCase().includes(q)) : STATES;
+      fillOptions(stateEl, filtered, "Select State");
+      updateDistricts();
+    });
+    document.getElementById('districtSearch').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      const list = DISTRICTS[stateEl.value] || [];
+      const filtered = q ? list.filter(d => d.toLowerCase().includes(q)) : list;
+      fillOptions(districtEl, filtered, "Select District");
+      updateConstituencies();
+    });
+    document.getElementById('constituencySearch').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      const all = getConstituenciesFor(stateEl.value, districtEl.value) || [];
+      const filtered = q ? all.filter(c => c.toLowerCase().includes(q)) : all;
+      fillOptions(constituencyEl, filtered, "Select Constituency");
+    });
+
+    // Cascade changes
+    stateEl.addEventListener('change', updateDistricts);
+    districtEl.addEventListener('change', updateConstituencies);
+    constituencyEl.addEventListener('change', () => {
+      const names = getCandidatesFor(stateEl.value, districtEl.value, constituencyEl.value);
+      renderCandidates(names);
+    });
+
+    // Init
+    (async function init() {
+      await loadCandidatesData();
+      fillOptions(countryEl, COUNTRIES, "Select Country");
+      fillOptions(stateEl, STATES, "Select State");
+      updateDistricts();
+    })();
+
+    // Extract ticket and voterId from URL and immediately strip params from the bar
+    const urlParams = new URLSearchParams(location.search);
+    const voterId = urlParams.get('voterId') || urlParams.get('voterIdNumber') || '';
+    const ticket = urlParams.get('ticket') || '';
+    // Hide sensitive query params
+    if (location.search) {
+      history.replaceState({}, document.title, location.pathname);
+    }
+
+    // Guard: require ticket and voterId to access the page
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!voterId || !ticket) {
+        resultEl.innerHTML = `<div class="error">Access denied. Please complete face verification first.</div>`;
+        document.getElementById('voteForm').querySelectorAll('input, select, button').forEach(el => el.disabled = true);
+      }
+    });
+
+    // Handle submit to server and avoid showing private details
+    document.getElementById('voteForm').addEventListener('submit', async function(e) {
+      e.preventDefault(); // prevent reload
+      const country = countryEl.value;
+      const state = stateEl.value;
+      const district = districtEl.value;
+      const constituency = constituencyEl.value;
+      const candidateEl = document.querySelector('input[name="candidate"]:checked');
+
+      if (!country || !state || !district || !constituency || !candidateEl) {
+        resultEl.innerHTML = `<div class="error">⚠️ Please complete all fields before submitting.</div>`;
+        return;
+      }
+
+      // Disable UI immediately to prevent double submissions
+      const submitBtn = document.querySelector('.submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.6';
+      this.querySelectorAll('input, select, button').forEach(el => el.disabled = true);
+
+      try {
+        const res = await fetch('/cast-vote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ voterId, candidate: candidateEl.value, ticket })
+        });
+
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(text || 'Failed to submit vote');
+        }
+
+        // Generic confirmation without exposing choice
+        resultEl.innerHTML = `<div class="success">✅ Your vote has been submitted successfully!</div>`;
+
+        // Navigate to feedback so user can leave feedback; avoids resubmission on refresh
+        setTimeout(() => {
+          window.location.replace('/feedback.html');
+        }, 900);
+      } catch (err) {
+        resultEl.innerHTML = `<div class="error">❌ ${err.message || 'Failed to submit vote.'}</div>`;
+        // Re-enable minimal controls to allow retry
+        submitBtn.disabled = false;
+        this.querySelectorAll('input, select').forEach(el => el.disabled = false);
+      }
+    });
+  </script>
+</body>
+</html>

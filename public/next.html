@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Welcome - Next Steps</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f7fafc; margin: 0; padding: 0; }
+    .container { max-width: 720px; margin: 40px auto; background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); padding: 28px; }
+    h1 { margin: 0 0 10px; color: #2d3748; }
+    p { color: #4a5568; }
+    .actions { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    a.button { display: inline-block; text-align: center; padding: 12px 18px; border-radius: 8px; text-decoration: none; color: #fff; background: #4e54c8; }
+    a.secondary { background: #2f855a; }
+    .note { margin-top: 16px; background: #edf2f7; padding: 12px; border-radius: 8px; color: #2d3748; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Welcome!</h1>
+    <p>You are logged in. Choose what you want to do next:</p>
+    <div class="actions">
+      <a class="button" href="/vote.html">Start Face Verification to Vote</a>
+      <a class="button secondary" id="faceRegLink" href="/biometric.html">Register/Update Your Face</a>
+    </div>
+    <div class="note" style="text-align: center; padding: 15px; background: #e8f4fd; border-radius: 8px; border-left: 4px solid #2196F3;">
+      <strong>New User?</strong><br>
+      <small>After registering your account, you need to register your face for biometric verification.</small><br>
+      <a href="/biometric.html" id="faceRegInline" style="color: #2196F3; text-decoration: none; font-weight: bold;">→ Register Your Face Here</a>
+    </div>
+  </div>
+
+  <script>
+    // If we came here with a mobile number in the query, keep it for face registration
+    const params = new URLSearchParams(location.search);
+    const mobile = params.get('mobile');
+    const link = document.getElementById('faceRegLink');
+    const inline = document.getElementById('faceRegInline');
+    if (mobile && link) {
+      link.href = `/biometric.html?mobile=${encodeURIComponent(mobile)}`;
+    }
+    if (mobile && inline) {
+      inline.href = `/biometric.html?mobile=${encodeURIComponent(mobile)}`;
+    }
+  </script>
+</body>
+</html>
+
+

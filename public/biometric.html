@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Register Face (Selfie Scanner)</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <style>
+    /* Base layout */
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; background: #f5f7fb; color: #1f2937; }
+    h2 { margin: 0 0 8px; text-align: center; color: #111827; }
+    #title { font-weight: 700; font-size: 24px; }
+    .subtitle { text-align: center; color: #6b7280; margin-bottom: 18px; }
+
+    /* Container */
+    .page { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 880px) { .grid { grid-template-columns: 1fr 1fr; } }
+
+    /* Card */
+    .card { background: #ffffff; border-radius: 12px; box-shadow: 0 10px 24px rgba(17,24,39,0.08); padding: 18px; }
+    .muted { color: #6b7280; font-size: 14px; }
+    .notice { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-left: 4px solid #10b981; padding: 10px 12px; border-radius: 8px; margin: 10px 0 18px; }
+    .warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; padding: 10px 12px; border-radius: 8px; margin: 10px 0 18px; }
+
+    /* Form controls */
+    label { display: block; font-weight: 600; margin: 10px 0 6px; }
+    input[type="text"], input[type="file"] { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; outline: none; transition: box-shadow .15s, border-color .15s; background: #fff; }
+    input[type="text"]:focus, input[type="file"]:focus { border-color: #6366f1; box-shadow: 0 0 0 4px rgba(99,102,241,0.15); }
+    small#statusText { display: inline-block; margin-top: 8px; color: #6b7280; }
+ 
+    /* Buttons */
+    button { appearance: none; border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 600; cursor: pointer; transition: transform .02s ease-in-out, background .2s; }
+    button:active { transform: translateY(1px); }
+    #captureBtn { background: #111827; color: #fff; }
+    #captureBtn:disabled { background: #9ca3af; cursor: not-allowed; }
+    #submitBtn { background: #4f46e5; color: #fff; }
+    #submitBtn:disabled { background: #9ca3af; cursor: not-allowed; }
+
+    /* Media */
+    #video, #canvas { width: 100%; height: auto; border-radius: 10px; background: #111827; }
+    .media-wrap { display: grid; gap: 12px; }
+
+    /* Helper blocks */
+    .tips { background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #3b82f6; color: #1e3a8a; border-radius: 8px; padding: 12px; font-size: 14px; }
+    .tips ul { margin: 6px 0 0 18px; padding: 0; }
+    .tips li { margin: 6px 0; }
+
+    /* Result area */
+    #result { margin-top: 12px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h2 id="title">Register Face (Camera)</h2>
+    <div class="subtitle">Ensure good lighting, center your face, and remove caps/masks.</div>
+    <div class="grid">
+      <div class="card media-wrap">
+        <video id="video" width="320" height="240" autoplay muted playsinline></video>
+        <button type="button" id="captureBtn" disabled>📸 Capture Selfie</button>
+        <small id="statusText">Initializing camera...</small>
+        <canvas id="canvas" width="320" height="240" style="display:none"></canvas>
+        <div class="tips">
+          <strong>Tips for clear detection</strong>
+          <ul>
+            <li>Stand in bright, even lighting (avoid backlight).</li>
+            <li>Keep your face centered and still for a second.</li>
+            <li>Neutral expression; remove glasses if reflective.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <form id="registerForm">
+          <label for="voterIdNumber">Voter ID Number <span style="color: #ef4444;">*</span></label>
+          <input type="text" name="voterIdNumber" id="voterIdNumber" placeholder="Enter voter ID number" required>
+
+          <label for="registrationNumber">Aadhaar Number <span style="color: #ef4444;">*</span></label>
+          <input type="text" name="registrationNumber" id="registrationNumber" placeholder="Enter 12-digit Aadhaar number (e.g., 123456789012)" pattern="[0-9]{12}" title="Aadhaar number must be exactly 12 digits" required>
+
+          <label for="phoneNumber">Phone Number</label>
+          <input type="text" name="phoneNumber" id="phoneNumber" placeholder="10-digit mobile number">
+
+          <label for="idCard">ID Card Image</label>
+          <input type="file" name="idCard" id="idCard" accept="image/*">
+
+          <label for="country">Present Lived Country</label>
+          <input type="text" name="country" id="country" placeholder="Enter your current country">
+
+          <label for="state">State</label>
+          <input type="text" name="state" id="state" placeholder="Enter your state">
+
+          <div id="extraNotice" class="notice"><small>Provide voter ID number, Aadhaar number, phone number, country, state and upload ID card for first-time registration.</small></div>
+
+          <input type="hidden" name="faceImage" id="faceImage">
+          <input type="hidden" name="descriptor" id="descriptor">
+
+          <button type="submit" id="submitBtn" disabled>Register Face</button>
+          <div class="muted" style="margin-top:8px;">By continuing, you consent to processing your selfie solely for verification.</div>
+        </form>
+        <div id="result"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const faceImageInput = document.getElementById('faceImage');
+    const descriptorInput = document.getElementById('descriptor');
+    const captureBtn = document.getElementById('captureBtn');
+    const registerForm = document.getElementById('registerForm');
+    const resultDiv = document.getElementById('result');
+    const title = document.getElementById('title');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusText = document.getElementById('statusText');
+    const registrationNumberInput = document.getElementById('registrationNumber');
+    const phoneNumberInput = document.getElementById('phoneNumber');
+    const idCardInput = document.getElementById('idCard');
+    const extraNotice = document.getElementById('extraNotice');
+    const voterIdNumberInput = document.getElementById('voterIdNumber');
+    const countryInput = document.getElementById('country');
+    const stateInput = document.getElementById('state');
+
+    // Add real-time validation for Voter ID number input
+    voterIdNumberInput.addEventListener('input', function(e) {
+      const value = e.target.value;
+      if (value.trim()) {
+        e.target.style.borderColor = '#10b981';
+        e.target.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.15)';
+      } else {
+        e.target.style.borderColor = '#e5e7eb';
+        e.target.style.boxShadow = '';
+      }
+    });
+
+    // Add real-time validation for Aadhaar number input
+    registrationNumberInput.addEventListener('input', function(e) {
+      const value = e.target.value;
+      const isValid = /^[0-9]{0,12}$/.test(value);
+      
+      if (value && !isValid) {
+        e.target.style.borderColor = '#ef4444';
+        e.target.style.boxShadow = '0 0 0 4px rgba(239, 68, 68, 0.15)';
+      } else if (value && value.length === 12) {
+        e.target.style.borderColor = '#10b981';
+        e.target.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.15)';
+      } else {
+        e.target.style.borderColor = '#e5e7eb';
+        e.target.style.boxShadow = '';
+      }
+    });
+
+    const params = new URLSearchParams(location.search);
+    const mode = params.get('mode');
+    const qVoterId = params.get('voterId');
+    const qReg = params.get('reg');
+    const qMobile = params.get('mobile');
+    
+    if (qVoterId) { voterIdNumberInput.value = qVoterId; }
+    if (qReg && !qVoterId) { voterIdNumberInput.value = qReg; }
+    if (qMobile) {
+      phoneNumberInput.value = qMobile;
+    }
+    if (mode === 'verify') {
+      title.innerText = 'Selfie Verification';
+      submitBtn.innerText = 'Verify Selfie';
+      // Hide registration-only fields in verify mode
+      voterIdNumberInput.parentElement.style.display = 'none';
+      registrationNumberInput.parentElement.style.display = 'none';
+      phoneNumberInput.parentElement.style.display = 'none';
+      idCardInput.parentElement.style.display = 'none';
+      countryInput.parentElement.style.display = 'none';
+      stateInput.parentElement.style.display = 'none';
+      extraNotice.style.display = 'none';
+    }
+
+    let cameraReady = false;
+    let modelsReady = false;
+
+    // Check if mobile number is already registered
+    async function checkMobileRegistration(mobile) {
+      try {
+        const response = await fetch('/check-mobile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mobile: mobile })
+        });
+        const result = await response.json();
+        return result.exists;
+      } catch (error) {
+        console.error('Error checking mobile:', error);
+        return false;
+      }
+    }
+
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
+        video.srcObject = stream;
+        video.onloadedmetadata = () => {
+          // Match canvas to actual video feed size for better detection
+          canvas.width = video.videoWidth || 640;
+          canvas.height = video.videoHeight || 480;
+        };
+        cameraReady = true;
+        statusText.innerText = 'Camera ready. Loading face models...';
+        captureBtn.disabled = false;
+      } catch (err) {
+        statusText.innerText = 'Camera access denied. Please allow camera and refresh the page.';
+        console.error('Camera error:', err);
+      }
+    }
+
+    async function loadModels() {
+      try {
+        const MODEL_URL = '/models';
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        modelsReady = true;
+        statusText.innerText = cameraReady ? 'Ready to capture.' : 'Models loaded. Initializing camera...';
+      } catch (e) {
+        modelsReady = false;
+        statusText.innerText = 'Failed to load face models. Please refresh.';
+        console.error('Model load error:', e);
+      }
+    }
+
+    // Initialize camera immediately; load models in parallel when face-api is available
+    initCamera();
+    if (window.faceapi) {
+      loadModels();
+    } else {
+      const interval = setInterval(() => {
+        if (window.faceapi) {
+          clearInterval(interval);
+          loadModels();
+        }
+      }, 300);
+      setTimeout(() => clearInterval(interval), 20000);
+    }
+
+    function clearCapture() {
+      faceImageInput.value = '';
+      descriptorInput.value = '';
+      canvas.style.display = 'none';
+      submitBtn.disabled = true;
+      resultDiv.innerText = '';
+    }
+
+    async function detectDescriptor() {
+      // More permissive detection options and a retry with smaller input size
+      let opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 192, scoreThreshold: 0.3 });
+      let detection = await faceapi
+        .detectSingleFace(canvas, opts)
+        .withFaceLandmarks(true)
+        .withFaceDescriptor();
+      if (!detection) {
+        opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.2 });
+        detection = await faceapi
+          .detectSingleFace(canvas, opts)
+          .withFaceLandmarks(true)
+          .withFaceDescriptor();
+      }
+      return detection;
+    }
+
+    captureBtn.onclick = async function () {
+      if (!cameraReady) {
+        alert('Camera not ready. Please allow camera access.');
+        return;
+      }
+      if (!modelsReady) {
+        statusText.innerText = 'Loading face models, please wait...';
+        return;
+      }
+      // Draw the current frame at native resolution
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataURL = canvas.toDataURL('image/png');
+      faceImageInput.value = dataURL;
+      canvas.style.display = "block";
+
+      const detection = await detectDescriptor();
+      if (!detection || !detection.descriptor) {
+        descriptorInput.value = '';
+        resultDiv.innerText = 'Face not detected. Tips: remove mask/cap, ensure bright frontal lighting, keep face centered and steady.';
+        submitBtn.disabled = true;
+        return;
+      }
+      descriptorInput.value = JSON.stringify(Array.from(detection.descriptor));
+      resultDiv.innerText = 'Face captured successfully. You may verify now.';
+      submitBtn.disabled = false;
+    };
+
+    registerForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const formData = new FormData(registerForm);
+      const mobileNumber = phoneNumberInput.value.trim();
+      const voterIdValue = registrationNumberInput.value.trim();
+      const voterIdNumberValue = voterIdNumberInput.value.trim();
+      
+      if (!faceImageInput.value) {
+        alert("Please capture a selfie first.");
+        return;
+      }
+      if (!descriptorInput.value) {
+        alert("Face not detected clearly. Please recapture.");
+        return;
+      }
+      
+      // Validate Voter ID number (mandatory)
+      if (!voterIdNumberValue) {
+        alert("Voter ID number is mandatory for registration.");
+        return;
+      }
+      
+      // Validate Aadhaar number format (exactly 12 digits)
+      if (!voterIdValue) {
+        alert("Aadhaar number is mandatory for registration.");
+        return;
+      }
+      if (!/^[0-9]{12}$/.test(voterIdValue)) {
+        alert("Aadhaar number must be exactly 12 digits.");
+        return;
+      }
+      if (mode !== 'verify') {
+        const idCardFile = document.getElementById('idCard').files[0];
+        if (!idCardFile) {
+          resultDiv.innerText = 'ID Card is mandatory for registration.';
+          return;
+        }
+        
+        // Check if mobile number is already registered
+        if (mobileNumber) {
+          const isAlreadyRegistered = await checkMobileRegistration(mobileNumber);
+          if (isAlreadyRegistered) {
+            resultDiv.innerHTML = '<div style="color: #d32f2f; background: #ffebee; padding: 15px; border-radius: 5px; border-left: 4px solid #f44336; margin: 10px 0;"><strong>⚠️ Already Registered!</strong><br>This mobile number is already registered in our system. Please use a different mobile number or contact support if you believe this is an error.</div>';
+            return;
+          }
+        }
+      }
+      try {
+        const endpoint = (mode === 'verify') ? '/verify-face' : '/register-face';
+        if (mode === 'verify') {
+          const registrationNumberVal = document.getElementById('registrationNumber') ? document.getElementById('registrationNumber').value : '';
+          if (registrationNumberVal) formData.set('registrationNumber', registrationNumberVal);
+        }
+        const res = await fetch(endpoint, { method: 'POST', body: formData });
+        if (mode === 'verify') {
+          const text = await res.text();
+          let json = null;
+          try { json = JSON.parse(text); } catch (_) {}
+          if (res.ok && json && json.verified === true) {
+            const keyRaw = (document.getElementById('voterIdNumber') ? document.getElementById('voterIdNumber').value : '') || (document.getElementById('registrationNumber') ? document.getElementById('registrationNumber').value : '');
+            const key = encodeURIComponent(keyRaw);
+            const ticketVal = encodeURIComponent(json.ticket || '');
+            // Decide whether to send as voterId or reg based on format (simple heuristic)
+            const isAlpha = /[A-Za-z]/.test(keyRaw);
+            const qs = isAlpha ? `reg=${key}&ticket=${ticketVal}` : `voterId=${key}&ticket=${ticketVal}`;
+            window.location.href = `/vote-page.html?${qs}`;
+            return;
+          }
+          const distanceInfo = (json && typeof json.distance === 'number') ? ` (score: ${json.distance.toFixed(3)})` : '';
+          resultDiv.innerText = ((json && json.message) ? json.message : 'Face not Matched with Registered Face') + distanceInfo + '. Try again with better lighting and a neutral expression.';
+          clearCapture();
+          return;
+        } else {
+          const text = await res.text();
+          resultDiv.innerText = text;
+        }
+      } catch (err) {
+        resultDiv.innerText = (mode === 'verify') ? 'Failed to verify face.' : 'Failed to register face.';
+      }
+    };
+  </script>
+</body>
+</html>

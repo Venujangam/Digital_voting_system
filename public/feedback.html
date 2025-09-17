@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>E-Vote - Voter Feedback</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<style>
+		body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6fb; margin: 0; padding: 0; }
+		.container { max-width: 720px; margin: 30px auto; background: #fff; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.08); padding: 28px; }
+		.header { text-align:center; margin-bottom: 12px; }
+		.header h1 { margin: 0 0 6px 0; color: #2c3e50; }
+		.header p { margin: 0; color: #6c757d; }
+		.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+		.form-group { margin: 12px 0; }
+		label { display:block; margin-bottom:6px; color:#495057; font-weight:600; }
+		input[type="text"], input[type="email"], textarea, select { width:100%; padding:12px; border:1px solid #dfe3ea; border-radius:10px; font-size:15px; box-sizing:border-box; }
+		textarea { min-height: 120px; resize: vertical; }
+		.rating { display:flex; gap:8px; }
+		.rating input { display:none; }
+		.rating label { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#eef1f7; color:#495057; cursor:pointer; user-select:none; transition: all .2s ease; }
+		.rating input:checked + label { background:#4CAF50; color:#fff; transform: translateY(-2px); }
+		button { width:100%; padding:12px 18px; background: linear-gradient(45deg,#4CAF50,#45a049); color:#fff; border:none; border-radius:30px; font-size:16px; font-weight:600; cursor:pointer; margin-top:10px; }
+		button:hover { box-shadow: 0 8px 18px rgba(76,175,80,0.25); transform: translateY(-1px); }
+		.note { background:#e8f4fd; border-left:4px solid #2196F3; padding:10px 12px; border-radius:8px; color:#22577a; margin:16px 0; }
+		.msg { margin-top:12px; font-weight:600; text-align:center; }
+		.msg.success { color:#0a7d28; }
+		.msg.error { color:#b00020; }
+	</style>
+</head>
+<body>
+	<div class="container">
+		<div class="header">
+			<h1>Voter Feedback</h1>
+			<p>Your experience helps us improve the E‑Vote system</p>
+		</div>
+
+		<div class="note">Your feedback is anonymous unless you choose to share your details.</div>
+
+		<form id="feedbackForm">
+			<div class="form-row">
+				<div class="form-group">
+					<label for="voterIdNumber">Voter ID Number </label>
+					<input type="text" id="voterIdNumber" name="voterIdNumber" placeholder="..." />
+				</div>
+				<div class="form-group">
+					<label for="email">Email (optional)</label>
+					<input type="email" id="email" name="email" placeholder="you@example.com" />
+				</div>
+			</div>
+
+			<div class="form-group">
+				<label>Overall Experience</label>
+				<div class="rating">
+					<input type="radio" id="rate1" name="rating" value="1"><label for="rate1">1</label>
+					<input type="radio" id="rate2" name="rating" value="2"><label for="rate2">2</label>
+					<input type="radio" id="rate3" name="rating" value="3"><label for="rate3">3</label>
+					<input type="radio" id="rate4" name="rating" value="4"><label for="rate4">4</label>
+					<input type="radio" id="rate5" name="rating" value="5"><label for="rate5">5</label>
+				</div>
+			</div>
+
+			<div class="form-group">
+				<label for="whatWorked">What worked well?</label>
+				<textarea id="whatWorked" name="whatWorked" placeholder="Tell us what you liked..."></textarea>
+			</div>
+
+			<div class="form-group">
+				<label for="whatToImprove">What can be improved?</label>
+				<textarea id="whatToImprove" name="whatToImprove" placeholder="Tell us what to improve..."></textarea>
+			</div>
+
+			<div class="form-group">
+				<label for="consent">Consent</label>
+				<select id="consent" name="consent">
+					<option value="anonymous" selected>Submit anonymously</option>
+					<option value="contactable">You may contact me about my feedback</option>
+				</select>
+			</div>
+
+			<button type="submit">Submit Feedback</button>
+			<div id="msg" class="msg"></div>
+		</form>
+	</div>
+
+	<script>
+		const params = new URLSearchParams(location.search);
+		function buildVoteUrl() {
+			const allowed = ['voterId','ticket','reg'];
+			const out = new URLSearchParams();
+			for (const key of allowed) {
+				const v = params.get(key);
+				if (v) out.set(key, v);
+			}
+			const qs = out.toString();
+			return '/vote-page.html' + (qs ? ('?' + qs) : '');
+		}
+
+		// Only auto-redirect back to vote page if a valid verification ticket is present in URL
+		(function maybeBackToVote() {
+			const hasTicket = !!params.get('ticket');
+			if (!hasTicket) return; // accessed directly from vote confirmation; stay here
+			// If someone hits feedback with ticket before voting, keep the redirect behavior
+		})();
+		const form = document.getElementById('feedbackForm');
+		const msg = document.getElementById('msg');
+		
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			msg.className = 'msg';
+			msg.textContent = 'Submitting...';
+			try {
+				const data = new FormData(form);
+				const payload = {
+					voterIdNumber: (data.get('voterIdNumber') || '').toString().trim(),
+					email: (data.get('email') || '').toString().trim(),
+					rating: (data.get('rating') || '').toString().trim(),
+					whatWorked: (data.get('whatWorked') || '').toString().trim(),
+					whatToImprove: (data.get('whatToImprove') || '').toString().trim(),
+					consent: (data.get('consent') || 'anonymous').toString().trim()
+				};
+				const res = await fetch('/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+				const text = await res.text();
+				if (res.ok) {
+					msg.className = 'msg success';
+					const voteUrl = buildVoteUrl();
+					msg.innerHTML = 'Thank you! Your feedback has been recorded. Redirecting…<br><a href="/thank-you.html">Go to Thank You</a>';
+					form.reset();
+					setTimeout(() => { window.location.href = '/thank-you.html'; }, 1200);
+				} else {
+					msg.className = 'msg error';
+					msg.textContent = text || 'Failed to submit feedback.';
+				}
+			} catch (err) {
+				msg.className = 'msg error';
+				msg.textContent = 'Failed to submit feedback.';
+			}
+		});
+	</script>
+</body>
+</html>

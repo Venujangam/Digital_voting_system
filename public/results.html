@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Election Results</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6fb; margin: 0; padding: 0; }
+    .container { max-width: 860px; margin: 30px auto; background: #fff; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.08); padding: 28px; }
+    .header { text-align:center; margin-bottom: 12px; }
+    .header h1 { margin: 0 0 6px 0; color: #2c3e50; }
+    .header p { margin: 0; color: #6c757d; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #eaecef; text-align: left; }
+    th { background: #f7fafc; color: #2c3e50; }
+    .badge { display:inline-block; padding: 4px 10px; border-radius: 12px; background:#e8f5e9; color:#2e7d32; font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Election Results</h1>
+      <p id="summary"></p>
+      <p id="leader" style="font-weight:600;color:#2e7d32"></p>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Candidate</th><th>Votes</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadResults() {
+      const params = new URLSearchParams(location.search);
+      const key = params.get('key') || '';
+      const res = await fetch('/results' + (key ? ('?key=' + encodeURIComponent(key)) : ''));
+      const data = await res.json();
+      const rows = document.getElementById('rows');
+      const summary = document.getElementById('summary');
+      const leader = document.getElementById('leader');
+      rows.innerHTML = '';
+      if (data && data.error) {
+        summary.textContent = 'Results are restricted.';
+        leader.textContent = '';
+        return;
+      }
+      const ranking = Array.isArray(data.ranking) ? data.ranking : [];
+      for (const [name, count] of ranking) {
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        const tdCount = document.createElement('td');
+        tdName.textContent = name;
+        tdCount.textContent = count;
+        if (Array.isArray(data.winners) && data.winners.includes(name)) {
+          const span = document.createElement('span');
+          span.className = 'badge';
+          span.textContent = 'Winner';
+          tdName.appendChild(document.createTextNode(' '));
+          tdName.appendChild(span);
+        }
+        tr.appendChild(tdName);
+        tr.appendChild(tdCount);
+        rows.appendChild(tr);
+      }
+      const winnersText = (data.winners && data.winners.length) ? ('Winner' + (data.winners.length > 1 ? 's' : '') + ': ' + data.winners.join(', ')) : 'No votes yet';
+      summary.textContent = `${data.totalVotes || 0} total votes. ${winnersText}.`;
+      if (ranking.length > 0) {
+        const topCount = ranking[0][1];
+        const leaders = (data.winners && data.winners.length) ? data.winners.join(', ') : ranking[0][0];
+        leader.textContent = `Highest votes: ${leaders} — ${topCount} vote${topCount === 1 ? '' : 's'}`;
+      } else {
+        leader.textContent = '';
+      }
+    }
+    loadResults();
+    setInterval(loadResults, 3000);
+  </script>
+</body>
+</html>
+
+

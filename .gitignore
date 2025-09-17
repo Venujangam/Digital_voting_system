@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Runtime output
+data/images/
+data/*.json
+server_out.log
+server_err.log
+server_output.log
+output.log
+
+# Archives
+*.zip
+

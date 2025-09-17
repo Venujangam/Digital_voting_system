@@ -1,0 +1,55 @@
+{
+  "India": {
+    "Andhra Pradesh": {
+      "Vijayawada": {
+        "Vijayawada Central": ["Alice", "Bob"],
+        "Vijayawada West": ["Charlie"]
+      },
+      "Guntur": {
+        "Guntur East": ["Alice"],
+        "Guntur West": ["Bob", "Charlie"]
+      }
+    },
+    "Telangana": {
+      "Hyderabad": {
+        "Secunderabad": ["Alice", "Charlie"],
+        "Charminar": ["Bob"]
+      },
+      "Warangal": {
+        "Warangal East": ["Alice"],
+        "Warangal West": ["Bob"]
+      }
+    },
+    "Tamil Nadu": {
+      "Chennai": {
+        "Chennai Central": ["Alice"],
+        "Chennai South": ["Bob", "Charlie"]
+      },
+      "Coimbatore": {
+        "Coimbatore North": ["Charlie"],
+        "Coimbatore South": ["Alice", "Bob"]
+      }
+    },
+    "Karnataka": {
+      "Bangalore": {
+        "Bangalore Central": ["Alice", "Bob"],
+        "Bangalore South": ["Charlie"]
+      },
+      "Mysore": {
+        "Mysore City": ["Bob"],
+        "Mysore Rural": ["Alice"]
+      }
+    },
+    "Maharashtra": {
+      "Mumbai": {
+        "Mumbai South": ["Alice"],
+        "Mumbai North": ["Bob", "Charlie"]
+      },
+      "Pune": {
+        "Pune City": ["Charlie"],
+        "Pune Cantonment": ["Alice", "Bob"]
+      }
+    }
+  }
+}
+
